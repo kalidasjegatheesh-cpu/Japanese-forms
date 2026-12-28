@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#22498f">
+<title>Japanese form finder</title>
+<meta name="claude:search" content="Japanese verb and adjective conjugator for JLPT N5 and N4. Type a word in kanji, kana or romaji to see plain, polite, te, potential, passive and other forms.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* one column: search, word header, grouped form lists */
+:root{--bg:#f3f5f8;--card:#fff;--fg:#17202e;--mut:#5b6678;--line:#d9dee7;--ac:#22498f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111620;--card:#1a212e;--fg:#e8ecf4;--mut:#9aa5b8;--line:#2c3646;--ac:#8fb2f5;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111620;--card:#1a212e;--fg:#e8ecf4;--mut:#9aa5b8;--line:#2c3646;--ac:#8fb2f5;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:640px;margin:auto;padding-block:24px}
+h1{font-size:1.4rem;margin:0 0 4px}
+p{margin:4px 0;color:var(--mut)}
+input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#q{flex:1 1 200px;font-size:1.2rem}
+button{font:inherit;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:4px 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac)}
+h2{font-size:.85rem;color:var(--ac);margin:20px 0 6px}
+#head{font-size:1.8rem;margin-top:16px}
+dl{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px;padding:8px 12px;border-top:1px solid var(--line)}
+dl div:first-child{border:0}
+dt{color:var(--mut);font-size:.9rem}
+dd{margin:0;overflow-wrap:anywhere;font-size:1.1rem}
+dd small{display:block;color:var(--mut);font-size:.8rem}
+</style>
+<style>body{margin:0;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<main>
+<h1>Japanese form finder</h1>
+<p>Type a verb or adjective: 食べる, きます, nonde, takai.</p>
+<div class="bar"><input id="q" lang="ja" value="食べる" aria-label="Word" autocomplete="off" autocapitalize="off">
+<select id="t" aria-label="Word type"><option value="">Auto type</option><option value="g">Verb: group 1 (godan)</option><option value="r">Verb: group 2 (ichidan)</option><option value="x">Verb: irregular</option><option value="i">i-adjective</option><option value="n">na-adjective</option></select></div>
+<div class="bar" id="ex"></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+const DATA={
+g:"会う:あう 遊ぶ:あそぶ 洗う:あらう 歩く:あるく ある:ある 言う:いう 行く:いく 急ぐ:いそぐ 要る:いる 歌う:うたう 売る:うる 置く:おく 送る:おくる 押す:おす 思う:おもう 泳ぐ:およぐ 終わる:おわる 買う:かう 返す:かえす 帰る:かえる かかる:かかる 書く:かく 貸す:かす 勝つ:かつ 切る:きる 聞く:きく 消す:けす 咲く:さく 死ぬ:しぬ 知る:しる 吸う:すう 住む:すむ 座る:すわる 出す:だす 立つ:たつ 頼む:たのむ 使う:つかう 着く:つく 作る:つくる 手伝う:てつだう 止まる:とまる 取る:とる 撮る:とる 直す:なおす 鳴く:なく 泣く:なく 習う:ならう 並ぶ:ならぶ なる:なる 脱ぐ:ぬぐ 登る:のぼる 飲む:のむ 乗る:のる 入る:はいる 走る:はしる 働く:はたらく 話す:はなす 払う:はらう 貼る:はる 弾く:ひく 引く:ひく 降る:ふる 吹く:ふく 待つ:まつ 磨く:みがく 持つ:もつ 休む:やすむ 呼ぶ:よぶ 読む:よむ 分かる:わかる 渡る:わたる 踊る:おどる 送る:おくる 怒る:おこる 驚く:おどろく 選ぶ:えらぶ 運ぶ:はこぶ 踏む:ふむ 盗む:ぬすむ 壊す:こわす 頑張る:がんばる 喋る:しゃべる 滑る:すべる 減る:へる 参る:まいる いらっしゃる:いらっしゃる おっしゃる:おっしゃる くださる:くださる なさる:なさる ござる:ござる",
+r:"開ける:あける あげる:あげる 浴びる:あびる いる:いる 入れる:いれる 生まれる:うまれる 起きる:おきる 教える:おしえる 降りる:おりる 覚える:おぼえる かける:かける 借りる:かりる 考える:かんがえる 着る:きる くれる:くれる 閉める:しめる 調べる:しらべる 食べる:たべる 疲れる:つかれる つける:つける 出かける:でかける できる:できる 出る:でる 寝る:ねる 始める:はじめる 見せる:みせる 見る:みる 忘れる:わすれる 変える:かえる 決める:きめる 答える:こたえる 捨てる:すてる 続ける:つづける 伝える:つたえる 似る:にる 煮る:にる 信じる:しんじる 感じる:かんじる 落ちる:おちる 足りる:たりる",
+x:"する:する 来る:くる 勉強する:べんきょうする 料理する:りょうりする 掃除する:そうじする 洗濯する:せんたくする 電話する:でんわする 散歩する:さんぽする 持ってくる:もってくる",
+i:"高い:たかい 安い:やすい 大きい:おおきい 小さい:ちいさい 新しい:あたらしい 古い:ふるい いい:いい 良い:よい かっこいい:かっこいい 悪い:わるい 暑い:あつい 寒い:さむい 楽しい:たのしい おいしい:おいしい 難しい:むずかしい 易しい:やさしい 忙しい:いそがしい 白い:しろい 赤い:あかい 青い:あおい 黒い:くろい 長い:ながい 短い:みじかい 近い:ちかい 遠い:とおい 早い:はやい 速い:はやい 遅い:おそい 面白い:おもしろい 欲しい:ほしい",
+n:"静か:しずか 綺麗:きれい きれい:きれい 有名:ゆうめい 嫌い:きらい 好き:すき 元気:げんき 便利:べんり 不便:ふべん 親切:しんせつ 暇:ひま 簡単:かんたん 大変:たいへん 上手:じょうず 下手:へた 大丈夫:だいじょうぶ にぎやか:にぎやか 丁寧:ていねい 大切:たいせつ"};
+const W=[];for(const c in DATA)for(const p of DATA[c].split(" ")){const[k,r]=p.split(":");W.push({k,r,c})}
+/* romaji */
+const RK={};const rows={"":"あいうえお",k:"かきくけこ",g:"がぎぐげご",s:"さしすせそ",z:"ざじずぜぞ",t:"たちつてと",d:"だぢづでど",n:"なにぬねの",h:"はひふへほ",b:"ばびぶべぼ",p:"ぱぴぷぺぽ",m:"まみむめも",r:"らりるれろ"};
+for(const c in rows)[..."aiueo"].forEach((v,i)=>RK[c+v]=rows[c][i]);
+const KR={};for(const k in RK)KR[RK[k]]=k;
+Object.assign(RK,{shi:"し",chi:"ち",tsu:"つ",fu:"ふ",ji:"じ",ya:"や",yu:"ゆ",yo:"よ",wa:"わ",wo:"を"});
+for(const k of ["shi","chi","tsu","fu","ji","ya","yu","yo","wa","wo"])KR[RK[k]]=k;
+const Y={k:"き",g:"ぎ",n:"に",h:"ひ",b:"び",p:"ぴ",m:"み",r:"り",sh:"し",ch:"ち",j:"じ"};
+for(const c in Y)[["a","ゃ"],["u","ゅ"],["o","ょ"]].forEach(([v,s])=>{const r=c+(c.length>1||c=="j"?"":"y")+v;RK[r]=Y[c]+s;KR[Y[c]+s]=r});
+function toKana(s){s=s.toLowerCase().replace(/ō/g,"ou").replace(/ū/g,"uu");let o="",i=0;while(i<s.length){if(s[i]!="n"&&s[i]==s[i+1]&&/[a-z]/.test(s[i])){o+="っ";i++;continue}let f=0;for(let l=3;l;l--){const k=RK[s.slice(i,i+l)];if(k){o+=k;i+=l;f=1;break}}if(!f){if(s[i]=="n"){o+="ん";i+=s[i+1]=="'"?2:1}else return null}}return o}
+function toRomaji(s){let o="",d=false;for(let i=0;i<s.length;i++){if(s[i]=="っ"){d=true;continue}let r=KR[s.slice(i,i+2)];if(r)i++;else r=s[i]=="ん"?"n":KR[s[i]]||s[i];if(d){r=r[0]+r;d=false}o+=r}return o}
+/* conjugation */
+const U="うくぐすつぬぶむる",A="わかがさたなばまら",I="いきぎしちにびみり",E="えけげせてねべめれ",O="おこごそとのぼもろ";
+const TE=["って","いて","いで","して","って","んで","んで","んで","って"];
+const HON=/(いらっしゃる|おっしゃる|くださる|下さる|なさる|ござる)$/;
+function verb(w,c,kana){
+ const q=c=="x"&&/(くる|来る)$/.test(w);
+ let neg,masu,te,vol,pot,pas,cau,imp,ba,cp;
+ if(c=="g"){const s=w.slice(0,-1),j=U.indexOf(w.slice(-1));if(j<0)return null;
+  neg=s+A[j];masu=s+I[j];te=s+TE[j];
+  if(/(行く|いく)$/.test(w))te=s+"って";
+  if(/(問う|とう)$/.test(w))te=s+"うて";
+  vol=s+O[j]+"う";pot=s+E[j]+"る";pas=neg+"れる";cau=neg+"せる";imp=s+E[j];ba=s+E[j]+"ば";
+  cp=(j==3?neg+"せられる":neg+"される");
+  if(HON.test(w)){masu=s+"い";if(!/ござる$/.test(w))imp=s+"い"}
+ }else if(c=="r"){const s=w.slice(0,-1);if(w.slice(-1)!="る")return null;
+  neg=masu=s;te=s+"て";vol=s+"よう";pot=pas=s+"られる";cau=s+"させる";imp=s+"ろ";ba=s+"れば";cp=s+"させられる";
+  if(/(くれる)$/.test(w))imp=s;
+ }else if(q){const s=w.slice(0,-2),k=w.endsWith("来る"),a=s+(k?"来":"こ"),b=s+(k?"来":"き");
+  neg=a;masu=b;te=b+"て";vol=a+"よう";pot=pas=a+"られる";cau=a+"させる";imp=a+"い";ba=s+(k?"来":"く")+"れば";cp=a+"させられる";
+ }else{if(!w.endsWith("する"))return null;const s=w.slice(0,-2);
+  neg=masu=s+"し";te=s+"して";vol=s+"しよう";pot=s+"できる";pas=s+"される";cau=s+"させる";imp=s+"しろ";ba=s+"すれば";cp=s+"させられる";
+ }
+ const ta=te.slice(0,-1)+(te.endsWith("で")?"だ":"た");
+ const aru=/^(ある|有る)$/.test(w);
+ const n=aru?"な":neg+"な";
+ const none=(aru||/(分かる|わかる|できる)$/.test(w));
+ if(none)pot=null; if(aru){pas=cau=cp=null}
+ const hon=c=="g"&&HON.test(w); if(hon){pot=pas=cau=cp=null}
+ return[["Plain (casual)",[["Dictionary",w],["Negative (nai)",n+"い"],["Past (ta)",ta],["Past negative",n+"かった"]]],
+ ["Polite (masu)",[["Present",masu+"ます"],["Negative",masu+"ません"],["Past",masu+"ました"],["Past negative",masu+"ませんでした"],["Let's",masu+"ましょう"]]],
+ ["Connecting",[["Te form",te],["Negative te",n+"くて"+(aru?"":"、"+neg+"ないで")],["Progressive (is doing / state)",aru?null:te+"いる"],["Please do",aru?null:te+"ください"],["Want to (tai)",hon?null:masu+"たい"],["Stem (before masu)",masu]]],
+ ["Conditional",[["Ba form",ba],["Negative ba",n+"ければ"],["Tara form",ta+"ら"],["Nara",w+"なら"],["To",w+"と"]]],
+ ["Intention and command",[["Volitional",vol],["Imperative",imp],["Prohibitive",w+"な"],["Soft command (nasai)",hon?null:masu+"なさい"]]],
+ ["Voice (N4)",[["Potential",pot],["Passive",pas],["Causative",cau],["Causative-passive",cp]]]];
+}
+function adj(w,c){
+ if(c=="i"){if(!w.endsWith("い"))return null;let s=w.slice(0,-1);if(/(いい)$/.test(w))s=w.slice(0,-2)+"よ";
+  return[["Plain",[["Present",w],["Negative",s+"くない"],["Past",s+"かった"],["Past negative",s+"くなかった"]]],
+  ["Polite",[["Present",w+"です"],["Negative",s+"くないです、"+s+"くありません"],["Past",s+"かったです"],["Past negative",s+"くなかったです、"+s+"くありませんでした"]]],
+  ["Other",[["Te form",s+"くて"],["Adverb",s+"く"],["Before a noun",w],["Ba form",s+"ければ"],["Tara form",s+"かったら"],["Noun (-sa)",s+"さ"],["Looks (sou)",/いい$|^良い$|^よい$/.test(w)?s+"さそう":s+"そう"],["Too much",s+"すぎる"],["Become",s+"くなる"]]]]}
+ const s=w.replace(/(な|だ)$/,"");
+ return[["Plain",[["Present",s+"だ"],["Negative",s+"じゃない"],["Past",s+"だった"],["Past negative",s+"じゃなかった"]]],
+ ["Polite",[["Present",s+"です"],["Negative",s+"じゃありません"],["Past",s+"でした"],["Past negative",s+"じゃありませんでした"]]],
+ ["Other",[["Te form",s+"で"],["Adverb",s+"に"],["Before a noun",s+"な"],["Nara (if)",s+"なら"],["Tara form",s+"だったら"],["Noun (-sa)",s+"さ"],["Looks (sou)",s+"そう"],["Too much",s+"すぎる"],["Become",s+"になる"]]]];
+}
+function guess(w){
+ if(/(する|くる|来る)$/.test(w)&&(/する$|来る$/.test(w)||w=="くる"))return"x";
+ if(w.endsWith("い"))return"i";
+ const l=w.slice(-1);
+ if(l=="る")return/[いきぎしじちぢにひびぴみりえけげせぜてでねへべぺめれ]る$/.test(w)?"r":"g";
+ if(U.includes(l))return"g";
+ return"n";
+}
+/* reverse index: any conjugated form -> dictionary entry */
+const IDX=new Map();
+for(const e of W)for(const x of [e.k,e.r])for(const [,rows] of (e.c=="i"||e.c=="n"?adj(x,e.c):verb(x,e.c)))for(const [,v] of rows)if(v)for(const f of v.split("、")){if(!IDX.has(f))IDX.set(f,new Set());IDX.get(f).add(e)}
+const NAMES={g:"Group 1 verb (godan)",r:"Group 2 verb (ichidan)",x:"Irregular verb",i:"i-adjective",n:"na-adjective"};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+function run(){
+ let raw=$("q").value.trim().replace(/\s/g,""),o=$("out");
+ if(!raw){o.innerHTML="<p>Enter a word to see its forms.</p>"+($("t").value=="x"?"<p>Irregular verbs: "+["する","来る","勉強する"].map(x=>`<button data-w="${x}">${x}</button>`).join(" ")+"</p>":"");return}
+ let w=raw;if(/^[a-zōū']+$/i.test(raw)){w=toKana(raw);if(!w){o.innerHTML="<p>Keep typing, or check the romaji spelling.</p>";return}}
+ const forced=$("t").value;
+ let hits=W.filter(e=>e.k==w||e.r==w);
+ if(hits.some(e=>e.k==w))hits=hits.filter(e=>e.k==w);
+ if(!hits.length){const b=w.replace(/(な|だ)$/,"");hits=W.filter(e=>e.c=="n"&&(e.k==b||e.r==b))}
+let from="",others=[];
+ if(!hits.length){let m=[...(IDX.get(w)||[])].sort((a,b)=>(b.c=="x")-(a.c=="x"));
+  const s=!m.length&&w.match(/^(.+?)(します|しました|しません|しませんでした|しましょう)$/);
+  if(s){from=w;w=s[1]+"する"}
+  else if(m.length){from=w;hits=[m[0]];others=m.slice(1);w=m[0].k}
+  else if(/(ます|ました|ません|ませんでした|ましょう)$/.test(w)){o.innerHTML="<p>I don't know this verb's masu form. Type its dictionary form, such as 行く or 食べる.</p>";return}}
+ let e=(forced&&hits.find(h=>h.c==forced))||hits[0];
+ const c=forced||(e?e.c:guess(w));
+ if(e&&e.c!=c)e={k:e.k,r:e.r};
+ const k=e?e.k:w,r=e?e.r:(/^[ぁ-ゖー]+$/.test(w)?w:null);
+ const f=x=>c=="i"||c=="n"?adj(x,c):verb(x,c);
+ const A1=f(k),A2=r&&f(r);
+ if(!A1){o.innerHTML="<p>That ending doesn't match the chosen type. Use the dictionary form or switch to Auto type.</p>";return}
+ let h=`<div id="head" lang="ja">${esc(k)}</div><p>${r?esc(r)+" · "+toRomaji(r)+" · ":""}${NAMES[c]}</p>`;
+ if(!e||hits.length==0)h+="<p>Not in the built-in N5/N4 list, so the type is a guess. Change it above if it looks wrong.</p>";
+ if(from)h+="<p>"+esc(from)+" is a form of "+esc(k)+".</p>";
+ if(others.length)h+="<p>It can also be: "+others.map(x=>`<button data-w="${esc(x.k)}">${esc(x.k)}</button>`).join(" ")+"</p>";
+ const same=[...new Set(hits.map(x=>x.c))];
+ if(!forced&&same.length>1)h+="<p>"+esc(w)+" can be more than one kind of word. Use the type menu to see the others.</p>";
+ A1.forEach(([g,rows],i)=>{h+=`<h2>${g}</h2><dl>`;rows.forEach(([n,v],j)=>{const rv=A2&&A2[i][1][j][1];h+=`<div><dt>${n}</dt><dd lang="ja">${v?esc(v):"Not normally used"}${v&&rv?`<small>${rv!=v?esc(rv)+" · ":""}${rv.split("、").map(toRomaji).join(", ")}</small>`:""}</dd></div>`});h+="</dl>"});
+ o.innerHTML=h;
+}
+for(const x of ["する","来る","勉強する","行く","ある","いい","書く","帰る","静か"]){const b=document.createElement("button");b.textContent=x;b.onclick=()=>{$("q").value=x;$("t").value="";run()};$("ex").append(b)}
+$("out").onclick=ev=>{const w=ev.target.dataset&&ev.target.dataset.w;if(w){$("q").value=w;$("t").value="";run()}};
+const isIrr=t=>{const k=/^[a-z]+$/i.test(t)?toKana(t)||"":t;return /(する|くる|来る)$/.test(k)||W.some(e=>e.c=="x"&&(e.k==k||e.r==k))||[...(IDX.get(k)||[])].some(e=>e.c=="x")||/(します|しました|しません|しませんでした|しましょう)$/.test(k)};
+$("q").oninput=run;
+$("t").onchange=()=>{if($("t").value=="x"&&!isIrr($("q").value.trim()))$("q").value="";run()};
+run();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
