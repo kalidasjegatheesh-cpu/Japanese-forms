@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -21,7 +22,9 @@ h1{font-size:1.4rem;margin:0 0 4px}
 p{margin:4px 0;color:var(--mut)}
 input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-#q{flex:1 1 200px;font-size:1.2rem}
+#q,#en{flex:1 1 200px;font-size:1.2rem}
+label{display:block;margin-top:12px;font-weight:600}
+label+.bar{margin-top:4px}
 button{font:inherit;background:none;border:1px solid var(--line);color:var(--ac);border-radius:99px;padding:4px 12px;cursor:pointer}
 :focus-visible{outline:2px solid var(--ac)}
 h2{font-size:.85rem;color:var(--ac);margin:20px 0 6px}
@@ -39,6 +42,10 @@ dd small{display:block;color:var(--mut);font-size:.8rem}
 <main>
 <h1>Japanese form finder</h1>
 <p>Type a verb or adjective: 食べる, きます, nonde, takai.</p>
+<label for="en">English meaning</label>
+<div class="bar"><input id="en" type="search" placeholder="e.g. give, eat, quiet" autocomplete="off" autocapitalize="off"></div>
+<div id="hits"></div>
+<label for="q">Japanese word (kana, kanji or romaji)</label>
 <div class="bar"><input id="q" lang="ja" value="食べる" aria-label="Word" autocomplete="off" autocapitalize="off">
 <select id="t" aria-label="Word type"><option value="">Auto type</option><option value="g">Verb: group 1 (godan)</option><option value="r">Verb: group 2 (ichidan)</option><option value="x">Verb: irregular</option><option value="i">i-adjective</option><option value="n">na-adjective</option></select></div>
 <div class="bar" id="ex"></div>
@@ -52,6 +59,7 @@ x:"する:する 来る:くる 勉強する:べんきょうする 料理する:�
 i:"高い:たかい 安い:やすい 大きい:おおきい 小さい:ちいさい 新しい:あたらしい 古い:ふるい いい:いい 良い:よい かっこいい:かっこいい 悪い:わるい 暑い:あつい 寒い:さむい 楽しい:たのしい おいしい:おいしい 難しい:むずかしい 易しい:やさしい 忙しい:いそがしい 白い:しろい 赤い:あかい 青い:あおい 黒い:くろい 長い:ながい 短い:みじかい 近い:ちかい 遠い:とおい 早い:はやい 速い:はやい 遅い:おそい 面白い:おもしろい 欲しい:ほしい",
 n:"静か:しずか 綺麗:きれい きれい:きれい 有名:ゆうめい 嫌い:きらい 好き:すき 元気:げんき 便利:べんり 不便:ふべん 親切:しんせつ 暇:ひま 簡単:かんたん 大変:たいへん 上手:じょうず 下手:へた 大丈夫:だいじょうぶ にぎやか:にぎやか 丁寧:ていねい 大切:たいせつ"};
 const W=[];for(const c in DATA)for(const p of DATA[c].split(" ")){const[k,r]=p.split(":");W.push({k,r,c})}
+const EN=Object.fromEntries("会う=meet;遊ぶ=play,hang out;洗う=wash;歩く=walk;ある=be,exist,have (things);言う=say,tell;行く=go;急ぐ=hurry,rush;要る=need;歌う=sing;売る=sell;置く=put,place;送る=send;押す=push,press;思う=think,feel;泳ぐ=swim;終わる=end,finish;買う=buy;返す=return (something),give back;帰る=go home,return home;かかる=take (time),cost;書く=write;貸す=lend;勝つ=win;切る=cut;聞く=listen,hear,ask;消す=turn off,erase,switch off;咲く=bloom;死ぬ=die;知る=know,get to know;吸う=smoke,inhale,suck;住む=live,reside;座る=sit;出す=take out,submit,send out;立つ=stand;頼む=ask a favor,request,order;使う=use;着く=arrive;作る=make,create,cook;手伝う=help;止まる=stop;取る=take,get;撮る=take a photo,shoot;直す=fix,repair,correct;鳴く=cry (animal),chirp;泣く=cry,weep;習う=learn;並ぶ=line up,queue;なる=become;脱ぐ=take off (clothes),undress;登る=climb;飲む=drink;乗る=ride,get on,board;入る=enter,go in;走る=run;働く=work;話す=speak,talk;払う=pay;貼る=stick,paste;弾く=play (instrument);引く=pull,draw;降る=fall (rain),rain,snow;吹く=blow;待つ=wait;磨く=polish,brush;持つ=hold,have,carry,own;休む=rest,take a break,be absent;呼ぶ=call,invite;読む=read;分かる=understand;渡る=cross;踊る=dance;怒る=get angry,angry;驚く=be surprised,surprised;選ぶ=choose,select;運ぶ=carry,transport;踏む=step on;盗む=steal;壊す=break,destroy;頑張る=do your best,try hard;喋る=chat,talk;滑る=slide,slip;減る=decrease;参る=go (humble),come (humble);いらっしゃる=be (honorific),go (honorific),come (honorific);おっしゃる=say (honorific);くださる=give me (honorific);なさる=do (honorific);ござる=be (formal);開ける=open;あげる=give;浴びる=bathe,take a shower,shower;いる=be,exist (people);入れる=put in,insert;生まれる=be born,born;起きる=wake up,get up;教える=teach,tell;降りる=get off,go down;覚える=remember,memorize;かける=hang,call (phone),put on (glasses);借りる=borrow,rent;考える=consider,think;着る=wear,put on (clothes);くれる=give me,give;閉める=close,shut;調べる=check,look up,research,investigate;食べる=eat;疲れる=get tired,tired;つける=turn on,attach,switch on;出かける=go out;できる=can,be able to;出る=leave,go out,exit;寝る=sleep,go to bed;始める=start,begin;見せる=show;見る=see,look,watch;忘れる=forget;変える=change;決める=decide;答える=answer,reply;捨てる=throw away,discard;続ける=continue;伝える=convey,tell;似る=resemble,look like;煮る=boil,simmer;信じる=believe;感じる=feel;落ちる=fall,drop;足りる=be enough,enough;する=do;来る=come;勉強する=study;料理する=cook;掃除する=clean;洗濯する=do laundry,laundry;電話する=phone,call (phone),telephone;散歩する=take a walk,stroll;持ってくる=bring;高い=high,tall,expensive;安い=cheap;大きい=big,large;小さい=small,little;新しい=new;古い=old (things);いい=good,nice;良い=good;かっこいい=cool,handsome;悪い=bad;暑い=hot (weather);寒い=cold (weather);楽しい=fun,enjoyable;おいしい=delicious,tasty;難しい=difficult,hard;易しい=easy;忙しい=busy;白い=white;赤い=red;青い=blue;黒い=black;長い=long;短い=short;近い=near,close;遠い=far;早い=early;速い=fast,quick;遅い=slow,late;面白い=interesting,funny;欲しい=want,wanted;静か=quiet;綺麗=beautiful,pretty,clean;きれい=beautiful,pretty,clean;有名=famous;嫌い=dislike,hate;好き=like,love;元気=healthy,energetic,fine;便利=convenient,useful;不便=inconvenient;親切=kind;暇=free (time),not busy;簡単=simple,easy;大変=tough,serious;上手=skillful,good at;下手=unskillful,bad at;大丈夫=okay,all right,fine;にぎやか=lively,busy (place);丁寧=polite,careful;大切=important,precious".split(";").map(p=>p.split("=")));
 /* romaji */
 const RK={};const rows={"":"あいうえお",k:"かきくけこ",g:"がぎぐげご",s:"さしすせそ",z:"ざじずぜぞ",t:"たちつてと",d:"だぢづでど",n:"なにぬねの",h:"はひふへほ",b:"ばびぶべぼ",p:"ぱぴぷぺぽ",m:"まみむめも",r:"らりるれろ"};
 for(const c in rows)[..."aiueo"].forEach((v,i)=>RK[c+v]=rows[c][i]);
@@ -142,7 +150,7 @@ let from="",others=[];
  const f=x=>c=="i"||c=="n"?adj(x,c):verb(x,c);
  const A1=f(k),A2=r&&f(r);
  if(!A1){o.innerHTML="<p>That ending doesn't match the chosen type. Use the dictionary form or switch to Auto type.</p>";return}
- let h=`<div id="head" lang="ja">${esc(k)}</div><p>${r?esc(r)+" · "+toRomaji(r)+" · ":""}${NAMES[c]}</p>`;
+ let h=`<div id="head" lang="ja">${esc(k)}</div><p>${r?esc(r)+" · "+toRomaji(r)+" · ":""}${NAMES[c]}</p>`+(e&&EN[e.k]?`<p>Meaning: ${esc(EN[e.k])}</p>`:"");
  if(!e||hits.length==0)h+="<p>Not in the built-in N5/N4 list, so the type is a guess. Change it above if it looks wrong.</p>";
  if(from)h+="<p>"+esc(from)+" is a form of "+esc(k)+".</p>";
  if(others.length)h+="<p>It can also be: "+others.map(x=>`<button data-w="${esc(x.k)}">${esc(x.k)}</button>`).join(" ")+"</p>";
@@ -154,7 +162,22 @@ let from="",others=[];
 for(const x of ["する","来る","勉強する","行く","ある","いい","書く","帰る","静か"]){const b=document.createElement("button");b.textContent=x;b.onclick=()=>{$("q").value=x;$("t").value="";run()};$("ex").append(b)}
 $("out").onclick=ev=>{const w=ev.target.dataset&&ev.target.dataset.w;if(w){$("q").value=w;$("t").value="";run()}};
 const isIrr=t=>{const k=/^[a-z]+$/i.test(t)?toKana(t)||"":t;return /(する|くる|来る)$/.test(k)||W.some(e=>e.c=="x"&&(e.k==k||e.r==k))||[...(IDX.get(k)||[])].some(e=>e.c=="x")||/(します|しました|しません|しませんでした|しましょう)$/.test(k)};
-$("q").oninput=run;
+function findEn(){
+ const t=$("en").value.trim().toLowerCase().replace(/\s+/g," ").replace(/^to /,"");
+ if(!t){$("hits").innerHTML="";return}
+ const exact=[],part=[];
+ for(const e of W){const g=(EN[e.k]||"").split(",");
+  if(g.some(x=>x==t||x.replace(/ \(.*\)/,"")==t))exact.push(e);
+  else if(t.length>1&&g.some(x=>(" "+x.replace(/[()]/g,"")).includes(" "+t)))part.push(e)}
+ const rank=e=>{const g=EN[e.k].split(",");return(/honorific|humble/.test(EN[e.k])?2:0)+(g.includes(t)?0:1)};
+ exact.sort((a,b)=>rank(a)-rank(b));
+ const m=[...exact,...part].slice(0,8);
+ $("hits").innerHTML=m.length?"<p>Tap a word:</p>"+m.map(e=>`<p><button data-w="${esc(e.k)}">${esc(e.k)}</button> ${esc(e.r)} · ${esc(EN[e.k])}</p>`).join(""):"<p>No word for that in the built-in list.</p>";
+ $("q").value=m.length?m[0].k:"";$("t").value="";run();
+}
+$("en").oninput=findEn;
+$("hits").onclick=ev=>{const w=ev.target.dataset.w;if(w){$("q").value=w;$("t").value="";run();$("out").scrollIntoView()}};
+$("q").oninput=()=>{$("en").value="";$("hits").innerHTML="";run()};
 $("t").onchange=()=>{if($("t").value=="x"&&!isIrr($("q").value.trim()))$("q").value="";run()};
 run();
 </script>
